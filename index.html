@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WormSurve – Worm Survival (FIFO Queue DSA)</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== START SCREEN ==================== -->
+    <section id="start-screen" class="screen active">
+      <div class="start-card">
+        <div class="badge">DSA ARCADE • FIFO QUEUE</div>
+        <h1 class="game-title">WORMSURVE</h1>
+        <p class="game-subtitle">Worm Survival</p>
+
+        <div class="instructions-box">
+          <h2>How to Play</h2>
+          <ul>
+            <li><span class="key-pill">Arrows</span> / <span class="key-pill">WASD</span> Move the worm across the neon grid.</li>
+            <li><span class="key-pill">Space</span> Pause or resume the game at any time.</li>
+            <li><strong class="accent-cyan">Eat Glowing Food:</strong> Worm grows (+1 segment via <code>ENQUEUE</code>) and spawns a new obstacle wall.</li>
+            <li><strong class="accent-red">Hit a Wall:</strong> Oldest tail segment is removed via <code>DEQUEUE</code>. Survive until your queue is empty!</li>
+          </ul>
+        </div>
+
+        <div class="speed-control-box">
+          <span class="speed-label">Starting Speed</span>
+          <div class="speed-selector" role="group" aria-label="Starting Speed">
+            <button type="button" class="speed-btn" data-speed="SLOW">Slow</button>
+            <button type="button" class="speed-btn active" data-speed="NORMAL">Normal</button>
+            <button type="button" class="speed-btn" data-speed="FAST">Fast</button>
+          </div>
+        </div>
+
+        <button id="start-btn" class="btn btn-primary">Start Game</button>
+      </div>
+    </section>
+
+    <!-- ==================== GAME SCREEN ==================== -->
+    <section id="game-screen" class="screen">
+      <header class="top-bar">
+        <div class="brand-mini">
+          <span class="brand-name">WORMSURVE</span>
+          <span class="brand-tag">FIFO Queue Edition</span>
+        </div>
+        <div class="top-actions">
+          <button id="pause-btn" class="btn btn-secondary">Pause</button>
+          <button id="restart-btn" class="btn btn-secondary">Restart</button>
+          <button id="top-menu-btn" class="btn btn-ghost">Menu</button>
+        </div>
+      </header>
+
+      <main class="game-layout">
+        <!-- Arena Column -->
+        <div class="arena-column">
+          <div class="arena-wrapper">
+            <canvas id="game-canvas" aria-label="WormSurve Game Arena"></canvas>
+
+            <div id="pause-overlay" class="arena-overlay hidden">
+              <div class="overlay-badge">PAUSED</div>
+              <p>Press <span class="key-pill">Space</span> or click Resume</p>
+              <button id="resume-overlay-btn" class="btn btn-primary">Resume</button>
+            </div>
+          </div>
+
+          <!-- Mobile / Touch D-Pad Controls -->
+          <div id="mobile-controls" class="mobile-controls" aria-label="Touch Controls">
+            <button class="dpad-btn dpad-up" data-dir="UP" aria-label="Move Up">▲</button>
+            <div class="dpad-middle">
+              <button class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Move Left">◀</button>
+              <button class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Move Down">▼</button>
+              <button class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Move Right">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Panels Column -->
+        <aside class="panels-column">
+          <!-- Statistics Panel -->
+          <section class="panel stats-panel">
+            <h2 class="panel-title">LIVE STATISTICS</h2>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <span class="stat-label">Current Score</span>
+                <span id="stat-score" class="stat-value accent-green">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Worm Length</span>
+                <span id="stat-length" class="stat-value">3</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Food Balls Eaten</span>
+                <span id="stat-food" class="stat-value accent-cyan">0</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Survival Timer</span>
+                <span id="stat-timer" class="stat-value">00:00</span>
+              </div>
+            </div>
+            <div class="status-row">
+              <span class="stat-label">Game Status</span>
+              <span id="stat-status" class="status-pill status-ready">READY</span>
+            </div>
+            <div class="status-row speed-row">
+              <span class="stat-label">Speed</span>
+              <div class="speed-selector speed-selector-compact" role="group" aria-label="Game Speed">
+                <button type="button" class="speed-btn" data-speed="SLOW">Slow</button>
+                <button type="button" class="speed-btn active" data-speed="NORMAL">Normal</button>
+                <button type="button" class="speed-btn" data-speed="FAST">Fast</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- DSA Visualization Panel -->
+          <section class="panel queue-panel">
+            <div class="panel-header-row">
+              <h2 class="panel-title">QUEUE OPERATIONS</h2>
+              <span class="fifo-tag">FIFO</span>
+            </div>
+
+            <div class="queue-ops-list">
+              <div class="op-row op-enqueue">
+                <span class="op-name">ENQUEUE</span>
+                <span id="q-enqueue" class="op-detail">Ready — Waiting to start</span>
+              </div>
+              <div class="op-row op-dequeue">
+                <span class="op-name">DEQUEUE</span>
+                <span id="q-dequeue" class="op-detail">Ready — Waiting to start</span>
+              </div>
+            </div>
+
+            <div class="queue-meta-grid">
+              <div class="meta-box">
+                <span class="meta-label">QUEUE FRONT (Tail)</span>
+                <span id="q-front" class="meta-value">(7, 10)</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-label">QUEUE REAR (Head)</span>
+                <span id="q-rear" class="meta-value">(9, 10)</span>
+              </div>
+              <div class="meta-box">
+                <span class="meta-label">CURRENT QUEUE SIZE</span>
+                <span id="q-size" class="meta-value accent-green">3</span>
+              </div>
+            </div>
+
+            <div class="queue-visual-wrapper">
+              <div class="queue-visual-labels">
+                <span>FRONT (Oldest / Tail)</span>
+                <span>REAR (Newest / Head)</span>
+              </div>
+              <div id="queue-visual" class="queue-visual" aria-live="polite"></div>
+            </div>
+
+            <p class="fifo-explanation">
+              <strong>How FIFO works here:</strong> Every worm segment is stored in a Queue.
+              Moving enqueues a new head at the <em>REAR</em> and dequeues the oldest tail from the <em>FRONT</em>.
+              Eating food skips <code>dequeue()</code> so the worm grows; hitting a wall calls <code>dequeue()</code> without enqueueing a new head, shrinking the worm until empty.
+            </p>
+          </section>
+        </aside>
+      </main>
+    </section>
+
+    <!-- ==================== GAME OVER OVERLAY ==================== -->
+    <div id="gameover-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="gameover-card">
+        <div class="badge badge-danger">QUEUE EMPTY</div>
+        <h2 id="gameover-title" class="gameover-title">GAME OVER</h2>
+
+        <div class="final-stats">
+          <div class="final-row">
+            <span>Final Score</span>
+            <strong id="final-score" class="accent-green">0</strong>
+          </div>
+          <div class="final-row">
+            <span>Total Food Eaten</span>
+            <strong id="final-food" class="accent-cyan">0</strong>
+          </div>
+          <div class="final-row">
+            <span>Final Worm Length</span>
+            <strong id="final-length">0</strong>
+          </div>
+          <div class="final-row">
+            <span>Total Survival Time</span>
+            <strong id="final-time">00:00</strong>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button id="play-again-btn" class="btn btn-primary">Play Again</button>
+          <button id="menu-btn" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="js/queue.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
